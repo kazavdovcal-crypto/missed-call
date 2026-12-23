@@ -45,7 +45,7 @@ const advRank = s => ADV_RANKS[advRankN(s)];
 
 Object.assign(Game.pathStats, {
   fame: { name: 'Слава', icon: '🏅', fmt: (v, s) => `${advRank(s)} · ${v}` },
-  gold: { name: 'Золото', icon: '🪙' },
+  gold: { name: 'Золото', icon: '💰' },
   expeditions: { name: 'Походы', hidden: true },
 });
 
