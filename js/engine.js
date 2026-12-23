@@ -76,8 +76,14 @@ function newState() {
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(Game.s)); } catch (e) { /* без сохранения */ }
 }
+/* Старые сохранения из академии магии: показываем золото в полоске */
+function fixSave(s) {
+  const bar = s && s.vars && s.vars.bar;
+  if (bar && bar.length === 1 && bar[0] === 'magic') { bar.push('gold'); if (s.shown) s.shown.gold = s.vars.gold || 0; }
+  return s;
+}
 function loadSave() {
-  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? fixSave(JSON.parse(raw)) : null; } catch (e) { return null; }
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 
