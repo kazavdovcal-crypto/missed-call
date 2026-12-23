@@ -326,7 +326,7 @@ scene('A3.4e', {
   choices: [
     { text: 'Выпить. Открыть каналы и учиться магии', next: elixirGo('learn') },
     { text: 'Выпить. Узнать одно заклинание: «Отзвук»', if: s => echoAny(s), hint: 'Отзвуку некого звать', next: elixirGo('echo') },
-    { text: 'Выпить. Вернуться назад', next: elixirGo('back') },
+    { text: 'Выпить. Прожить эту жизнь заново: тебе снова 14 лет', next: elixirGo('back') },
     { text: 'Разбить флакон', next: elixirGo('break') },
     { text: 'Отдать Сайрену', hidden: s => !(s.flags.well_sairen || s.flags.sairen_ally), next: s => { s.vars.ashVariant = 'given'; return 'A_E_ASH'; } },
     { text: 'Вылить в источник Корра и вылечить болезнь', hidden: s => !s.flags.heart_taken, next: elixirGo('heal') },
