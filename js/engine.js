@@ -113,6 +113,7 @@ function apply(fx) {
   }
   if (fx.rel) {
     for (const [k, v] of Object.entries(fx.rel)) {
+      if (Game.relGone && Game.relGone(s, k)) continue;
       s.rel[k] = Math.max(-5, Math.min(5, (s.rel[k] || 0) + v));
       if (v) notes.push(`${REL_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`);
     }
