@@ -42,9 +42,18 @@ function advRankN(s) {
   return r;
 }
 const advRank = s => ADV_RANKS[advRankN(s)];
+/* Строка в меню: сколько славы не хватает до следующего ранга */
+function nextRank(s) {
+  const r = advRankN(s), late = (s.vars.act || 1) >= 3;
+  if (r >= 5 || (late && r < 4)) return null;
+  const need = [2, 5, 9, 14, 20][r];
+  return [`До ранга ${ADV_RANKS[r + 1]}`, `слава ${Math.min(s.vars.fame || 0, need)} из ${need}${r === 1 || r === 3 ? ' и экзамен' : ''}`];
+}
+/* Заметка после контракта. В s.shown ещё старый ранг: полоска обновится вместе с заметкой */
+const fameNote = (s, gold) => ({ note: `${s.shown && advRankN(s) > s.shown.fame ? `Новый ранг: ${advRank(s)}` : 'Слава растёт'} · Золото +${gold}` });
 
 Object.assign(Game.pathStats, {
-  fame: { name: 'Слава', icon: '🏅', fmt: (v, s) => `${advRank(s)} · ${v}` },
+  fame: { name: 'Ранг в гильдии', icon: '🏅', cur: s => advRankN(s), fmt: v => ADV_RANKS[v], note: v => v > 0 ? 'Слава растёт' : 'Слава падает', more: s => nextRank(s) },
   gold: { name: 'Золото', icon: '💰' },
   expeditions: { name: 'Походы', hidden: true },
 });
@@ -270,12 +279,12 @@ scene('A_BOARD', {
     },
     {
       text: 'Простой: крысы в подвалах, обоз, травы на болоте', risk: 'yellow', check: { stat: 'sword', diff: 4 },
-      ok: { fx: { fn: s => { s.vars.fame = (s.vars.fame || 0) + 1; s.vars.gold = (s.vars.gold || 0) + (s.flags.outlaw ? 2 : 5); expDone(s); } }, text: [s => pickFor(s, BOARD.y_ok), s => ({ note: `Слава +1 · Золото +${s.flags.outlaw ? 2 : 5}` }), expNote, sifLine] },
+      ok: { fx: { fn: s => { s.vars.fame = (s.vars.fame || 0) + 1; s.vars.gold = (s.vars.gold || 0) + (s.flags.outlaw ? 2 : 5); expDone(s); } }, text: [s => pickFor(s, BOARD.y_ok), s => fameNote(s, s.flags.outlaw ? 2 : 5), expNote, sifLine] },
       fail: { fx: { wound: 'light' }, text: [s => pickFor(s, BOARD.y_fail)] },
     },
     {
       text: 'Опасный: логово гулей, банда на тракте, пропавший патруль', risk: 'orange', check: { stat: 'sword', diff: 7 },
-      ok: { fx: { fn: s => { s.vars.fame = (s.vars.fame || 0) + 2; s.vars.gold = (s.vars.gold || 0) + (s.flags.outlaw ? 7 : 15); expDone(s); } }, text: [s => pickFor(s, BOARD.o_ok), s => ({ note: `Слава +2 · Золото +${s.flags.outlaw ? 7 : 15}` }), expNote, sifLine] },
+      ok: { fx: { fn: s => { s.vars.fame = (s.vars.fame || 0) + 2; s.vars.gold = (s.vars.gold || 0) + (s.flags.outlaw ? 7 : 15); expDone(s); } }, text: [s => pickFor(s, BOARD.o_ok), s => fameNote(s, s.flags.outlaw ? 7 : 15), expNote, sifLine] },
       fail: {
         fx: { fn: s => { const light = inParty(s, 'bram') && !s.vars._bramUsed; s.wounds.push({ type: light ? 'light' : 'heavy', until: s.sceneCount + (light ? 1 : 3) }); s.vars._bramBlock = light; } },
         text: [s => pickFor(s, BOARD.o_fail), s => s.vars._bramBlock ? ['Брам успевает подставить щит и принимает на себя половину удара.', { note: 'Лёгкая рана' }] : { note: 'Тяжёлая рана' }],
@@ -285,7 +294,7 @@ scene('A_BOARD', {
       text: 'Смертельный: тварь Разлома, проклятый курган', risk: 'red', check: { stat: 'sword', diff: s => 10 - partyN(s) },
       ok: {
         fx: { fn: s => { s.vars.fame = (s.vars.fame || 0) + 4; s.vars.gold = (s.vars.gold || 0) + (s.flags.outlaw ? 20 : 40); expDone(s); const r = Math.floor(Math.random() * 3); s.vars._find = r; if (r === 0) s.vars.gold += 30; if (r === 1) s.flags.rune_ward = true; if (r === 2) s.flags.deep_map = true; } },
-        text: [s => pickFor(s, BOARD.r_ok), s => ({ note: `Слава +4 · Золото +${s.flags.outlaw ? 20 : 40}` }), expNote, s => BOARD_FIND[s.vars._find], sifLine],
+        text: [s => pickFor(s, BOARD.r_ok), s => fameNote(s, s.flags.outlaw ? 20 : 40), expNote, s => BOARD_FIND[s.vars._find], sifLine],
       },
       fail: {
         fx: { fn: s => { if (s.stats.exp < 6) s.vars._died = true; else randomMaim(s); } },
@@ -651,7 +660,6 @@ Game.custom.advSummary = function (def) {
     <div class="people">${people}</div>
     <div>
       <div class="statrow"><span>Ранг</span><span>${advRank(s)}</span></div>
-      <div class="statrow"><span>Слава</span><span>${s.vars.fame || 0}</span></div>
       <div class="statrow"><span>Походов</span><span>${s.vars.expeditions || 0}</span></div>
       <div class="statrow"><span>Золото</span><span>${s.vars.gold || 0}</span></div>
       ${maims.length ? `<div class="statrow"><span>Увечья</span><span>${maims.join(', ')}</span></div>` : ''}

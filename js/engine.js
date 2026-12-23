@@ -31,8 +31,8 @@
                wound:'light'|'heavy', fn: s => {} }
 */
 
-const STAT_NAMES = { sword: 'Меч', mind: 'Ум', links: 'Связи', exp: 'Опыт' };
-const HIDDEN_STATS = ['susp', 'resp', 'regret'];
+const STAT_NAMES = { sword: 'Меч', mind: 'Ум', links: 'Связи' };
+const HIDDEN_STATS = ['susp', 'resp', 'regret', 'exp']; // опыт не показываем: он решает только, выживет ли герой при смертельном провале
 const REL_NAMES = { mother: 'Мать', father: 'Отец', ilva: 'Ильва', gron: 'Грон', kaya: 'Кая' }; // пути дописывают своих
 const RISK = {
   yellow: '🟡 Осторожно',
@@ -76,10 +76,11 @@ function newState() {
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(Game.s)); } catch (e) { /* без сохранения */ }
 }
-/* Старые сохранения из академии магии: показываем золото в полоске */
+/* Старые сохранения: золото в полоске академии магии, полоска пересчитывается заново */
 function fixSave(s) {
   const bar = s && s.vars && s.vars.bar;
-  if (bar && bar.length === 1 && bar[0] === 'magic') { bar.push('gold'); if (s.shown) s.shown.gold = s.vars.gold || 0; }
+  if (bar && bar.length === 1 && bar[0] === 'magic') bar.push('gold');
+  if (s) delete s.shown;
   return s;
 }
 function loadSave() {
@@ -135,7 +136,7 @@ function apply(fx) {
       if (!v) continue;
       s.vars[k] = (s.vars[k] || 0) + v;
       const ps = Game.pathStats[k];
-      if (ps && ps.name && !ps.hidden) notes.push(`${ps.name} ${v > 0 ? '+' : ''}${v}`);
+      if (ps && ps.name && !ps.hidden) notes.push(ps.note ? ps.note(v) : `${ps.name} ${v > 0 ? '+' : ''}${v}`);
     }
   }
   if (fx.wound) {
@@ -455,7 +456,7 @@ function choose(def, c, risk) {
 
 /* ---------- Полоска навыков ---------- */
 
-const BAR_STATS = [['sword', '⚔'], ['mind', '🧠'], ['links', '🤝'], ['exp', '✦']];
+const BAR_STATS = [['sword', '⚔'], ['mind', '🧠'], ['links', '🤝']];
 
 function showBar(on) { $('statbar').hidden = !on; }
 
@@ -475,17 +476,23 @@ function renderBar(changed) {
     if (!ps) continue;
     const d = changed && changed[k];
     const val = ps.fmt ? ps.fmt(v[k] || 0, s) : (v[k] || 0);
-    html += `<span class="st${d ? ' bump' : ''}" title="${ps.name}">${ps.icon} <b>${val}</b>${d ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</i>` : ''}</span>`;
+    html += `<span class="st${d ? ' bump' : ''}" title="${ps.name}">${ps.icon} <b>${val}</b>${d ? `<i class="${d > 0 ? 'up' : 'down'}">${ps.cur ? (d > 0 ? '↑' : '↓') : (d > 0 ? '+' : '') + d}</i>` : ''}</span>`;
   }
   if (v.wound) html += `<span class="st wound${changed && changed.wound ? ' bump' : ''}">🩸 −${v.wound} к Мечу</span>`;
   $('statbar').innerHTML = html;
   showBar(true);
 }
 
+/* cur: показываем не само число, а то, что из него следует (например, ранг) */
+function pathVal(k) {
+  const ps = Game.pathStats[k];
+  return ps && ps.cur ? ps.cur(Game.s) : (Game.s.vars[k] || 0);
+}
+
 function barNow() {
   const s = Game.s;
   const now = { ...s.stats, wound: woundPenalty() };
-  for (const k of (s.vars.bar || [])) now[k] = s.vars[k] || 0;
+  for (const k of (s.vars.bar || [])) now[k] = pathVal(k);
   return now;
 }
 
@@ -496,7 +503,7 @@ function syncBar() {
   const now = barNow();
   const changed = {};
   let any = false;
-  for (const k of ['sword', 'mind', 'links', 'exp', 'wound'].concat(s.vars.bar || [])) {
+  for (const k of ['sword', 'mind', 'links', 'wound'].concat(s.vars.bar || [])) {
     if (now[k] !== prev[k]) { changed[k] = now[k] - prev[k]; any = true; }
   }
   s.shown = now;
@@ -513,7 +520,7 @@ const TIPS = {
       'Цветная метка на кнопке означает риск: 🟡 осторожно, 🟠 опасно, 🔴 смертельно.',
       'Исход зависит от навыка и немного от удачи. К навыку добавляется кубик от 1 до 3, и если сумма не меньше сложности, всё получается.',
       'На кнопке сразу написан шанс. Чем выше навык, тем меньше решает случай.',
-      'За удачный риск дают опыт. Неудача может стоить раны, а иногда и жизни.',
+      'Удачный риск закаляет: бывалый герой может выжить там, где новичок погибнет. Неудача стоит раны, а иногда и жизни.',
       'Твои навыки всегда видны внизу экрана.',
     ],
   },
@@ -540,11 +547,11 @@ function openHelp(back) {
     <h2>Как играть</h2>
     <p>Ты читаешь историю и делаешь выбор. Нажми на текст, чтобы листать дальше.</p>
     <h3>Навыки</h3>
-    <p>⚔ Меч: драка, выносливость, всё, что делается телом.<br>🧠 Ум: хитрость, наблюдательность, слова.<br>🤝 Связи: знакомства и репутация.<br>✦ Опыт: копится за риск и пригодится позже.</p>
+    <p>⚔ Меч: драка, выносливость, всё, что делается телом.<br>🧠 Ум: хитрость, наблюдательность, слова.<br>🤝 Связи: знакомства и репутация.</p>
     <p>Навыки растут от твоих решений и всегда видны внизу экрана. Каждое новое прохождение начинается с нуля.</p>
     <h3>Риск</h3>
     <p>🟡 Осторожно, 🟠 Опасно, 🔴 Смертельно. В рискованном выборе к навыку добавляется кубик от 1 до 3. Если сумма не меньше сложности, получилось. Шанс написан прямо на кнопке.</p>
-    <p>Удачный риск даёт опыт: +1, +2 или +3 в зависимости от цвета.</p>
+    <p>Удачный риск закаляет. Бывалый герой может выжить там, где новичок погибнет.</p>
     <h3>Раны</h3>
     <p>🩸 Рана отнимает очки Меча, пока не заживёт. Лёгкая проходит за сцену, тяжёлая держится дольше. Некоторые увечья остаются навсегда.</p>
     <h3>Последствия</h3>
@@ -569,7 +576,9 @@ function openMenu() {
     }
     for (const k of (s.vars.bar || [])) {
       const ps = Game.pathStats[k];
-      if (ps) html += `<div class="statrow"><span>${ps.name}</span><span>${ps.fmt ? ps.fmt(s.vars[k] || 0, s) : (s.vars[k] || 0)}</span></div>`;
+      if (ps) html += `<div class="statrow"><span>${ps.name}</span><span>${ps.fmt ? ps.fmt(pathVal(k), s) : pathVal(k)}</span></div>`;
+      const more = ps && ps.more && ps.more(s);
+      if (more) html += `<div class="statrow"><span>${more[0]}</span><span>${more[1]}</span></div>`;
     }
     const w = s.wounds.filter(x => x.until >= s.sceneCount);
     const maims = maimList(s);

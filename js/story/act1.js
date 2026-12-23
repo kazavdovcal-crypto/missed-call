@@ -815,7 +815,6 @@ Game.custom.summary = function () {
       <div class="statrow"><span>Меч</span><span>${st.sword}</span></div>
       <div class="statrow"><span>Ум</span><span>${st.mind}</span></div>
       <div class="statrow"><span>Связи</span><span>${st.links}</span></div>
-      <div class="statrow"><span>Опыт</span><span>${st.exp}</span></div>
       ${maims.length ? `<div class="statrow"><span>Увечья</span><span>${maims.join(', ')}</span></div>` : ''}
     </div>
     <p style="font-family:var(--serif);font-style:italic;color:var(--flash);margin:6px 0 0">${hintLine}</p>
