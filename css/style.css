@@ -91,6 +91,8 @@ html, body {
   white-space: pre-line;
   min-height: 4em;
 }
+/* не даём тексту и вариантам сжиматься: длинная сцена прокручивается */
+#panel > * { flex-shrink: 0; }
 #text:empty { display: none; }
 #text p { margin: 0 0 0.8em; }
 #text .fade { animation: fade 0.35s ease; }
@@ -126,6 +128,13 @@ html, body {
   animation: pulse 2s infinite;
 }
 #tapHint[hidden] { display: none; }
+#moreHint {
+  flex: 0 0 auto;
+  font: inherit; font-size: 13px; color: var(--accent);
+  background: var(--bg); border: 0; border-top: 1px solid var(--line);
+  padding: 9px; cursor: pointer;
+}
+#moreHint[hidden] { display: none; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
 /* ---------- Choices ---------- */

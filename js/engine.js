@@ -369,6 +369,23 @@ function goto(id) {
   playQueue(def.text || [], () => showChoices(def));
 }
 
+/* Подсказка, когда варианты ответа не видны без прокрутки */
+function updateMore() {
+  const first = $('choices').querySelector('.choice');
+  $('moreHint').hidden = !first || !$('overlay').hidden ||
+    first.getBoundingClientRect().top <= $('panel').getBoundingClientRect().bottom - 40;
+}
+function watchMore() {
+  new MutationObserver(updateMore).observe($('choices'), { childList: true });
+  new MutationObserver(updateMore).observe($('overlay'), { attributes: true, attributeFilter: ['hidden'] });
+  $('panel').addEventListener('scroll', updateMore);
+  window.addEventListener('resize', updateMore);
+  $('moreHint').addEventListener('click', () => {
+    const p = $('panel');
+    p.scrollBy({ top: $('choices').getBoundingClientRect().top - p.getBoundingClientRect().top - 60, behavior: 'smooth' });
+  });
+}
+
 function showChoices(def) {
   const s = Game.s;
   const box = $('choices');
@@ -750,6 +767,7 @@ Game.boot = function () {
     try {
       tg.ready();
       tg.expand();
+      if (tg.disableVerticalSwipes && tg.isVersionAtLeast && tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); // прокрутка текста не сворачивает игру
       tg.setHeaderColor && tg.setHeaderColor('#0e1016');
       tg.setBackgroundColor && tg.setBackgroundColor('#0e1016');
     } catch (e) { /* вне Telegram */ }
@@ -758,6 +776,7 @@ Game.boot = function () {
     if (!$('overlay').hidden) return;
     if (Game.queue.length || Game.onQueueEnd) nextScreen();
   });
+  watchMore();
   $('menuBtn').addEventListener('click', ev => { ev.stopPropagation(); openMenu(); });
   $('statbar').addEventListener('click', ev => { ev.stopPropagation(); openMenu(); });
   titleScreen();
