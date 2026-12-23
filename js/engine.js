@@ -238,6 +238,7 @@ function preload(file) {
 
 function setBg(key) {
   if (typeof key === 'function') key = key(Game.s);
+  if (Game.map) Game.map.onBg(key);
   const bg = Game.bgs[key] || { label: key || '', g: 'linear-gradient(160deg,#1b1f2e,#0e1016)' };
   const url = bgUrl(bg);
   $('bg').style.background = url ? `url("${url}") center / cover no-repeat, ${bg.g}` : bg.g;
@@ -403,6 +404,7 @@ function showChoices(def) {
     if (def.ending) return playQueue(def.after || [], () => showEnding(def));
     return playQueue(def.after || [], () => goto(resolveNext(def.next)));
   }
+  let places = !!def.map;
   list.forEach(c => {
     const b = document.createElement('button');
     b.className = 'choice';
@@ -418,6 +420,8 @@ function showChoices(def) {
       html += `<span class="risk ${risk || 'plain'}">${tag}</span>`;
     }
     html += esc(t(typeof c.text === 'function' ? c.text(s) : c.text));
+    const about = allowed && Game.map && Game.map.about(c, s);
+    if (about) { html += `<span class="hint">${esc(about)}</span>`; places = true; }
     if (!allowed && c.hint) html += `<span class="hint">${esc(t(c.hint))}</span>`;
     b.innerHTML = html;
     if (!allowed) {
@@ -428,6 +432,13 @@ function showChoices(def) {
     }
     box.appendChild(b);
   });
+  if (places && Game.map && Game.map.known(s)) {
+    const m = document.createElement('button');
+    m.className = 'maplink';
+    m.textContent = '🗺 Посмотреть карту';
+    m.addEventListener('click', ev => { ev.stopPropagation(); openMap(); });
+    box.appendChild(m);
+  }
   if (list.some(c => c.risk || c.check)) maybeTip('risk');
 }
 
@@ -600,6 +611,7 @@ function openMenu() {
   }
   html += `<div class="menu-actions">
     <button class="primary" id="mClose">Продолжить</button>
+    ${Game.map && Game.map.known(s) ? '<button class="secondary" id="mMap">🗺 Карта</button>' : ''}
     <button class="secondary" id="mHelp">Как играть</button>
     <button class="secondary" id="mRestartScene">Начать сцену заново</button>
     <button class="secondary" id="mTitle">Главное меню</button>
@@ -607,6 +619,7 @@ function openMenu() {
   o.innerHTML = html;
   o.hidden = false;
   $('mClose').onclick = () => { o.hidden = true; };
+  if ($('mMap')) $('mMap').onclick = () => openMap(openMenu);
   $('mHelp').onclick = () => openHelp(openMenu);
   $('mRestartScene').onclick = () => {
     const saved = loadSave();

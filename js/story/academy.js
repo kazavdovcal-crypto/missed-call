@@ -40,7 +40,7 @@ function sRankN(s) {
 const sRank = s => S_RANKS[sRankN(s)];
 
 Object.assign(Game.pathStats, {
-  honor: { name: 'Честь', icon: '🎖', fmt: (v, s) => `${sRank(s)} · ${v}` },
+  honor: { name: 'Звание', icon: '🎖', cur: s => sRankN(s), fmt: v => S_RANKS[v], note: v => v > 0 ? 'Честь растёт' : 'Честь падает', more: s => ['Честь', s.vars.honor || 0] },
   line: { name: 'Строй', icon: '🛡' },
   command: { name: 'Командование', hidden: true, calc: s => Math.ceil((s.stats.mind + s.stats.links) / 2) + Math.floor((s.vars.line || 0) / 3) },
 });
@@ -368,10 +368,10 @@ scene('S2.8a', {
   title: sAge('18 лет'), bg: 's_gate',
   text: [s => `Выпуск. Твоё звание: ${sRank(s).toLowerCase()}.${s.flags.s_first ? ' Первому выпуска можно выбрать назначение.' : ' Второму выпуска предлагают на выбор два места.'}`],
   choices: [
-    { text: 'Северный перевал. Фронт', fx: { set: { post: 'pass' } } },
-    { text: 'Гарнизон Корра. Ближе к дому', fx: { set: { post: 'korr' } } },
-    { text: 'Королевская гвардия в столице', hidden: s => !s.flags.s_first, fx: { set: { post: 'guard' } } },
-    { text: 'Церковная стража', hidden: s => !s.flags.s_first, if: s => s.stats.susp <= 3, hint: 'Только при Подозрении 3 и ниже', fx: { set: { post: 'church' } } },
+    { text: 'Северный перевал. Фронт', place: 'pass', fx: { set: { post: 'pass' } } },
+    { text: 'Гарнизон Корра. Ближе к дому', place: 'korr', fx: { set: { post: 'korr' } } },
+    { text: 'Королевская гвардия в столице', about: 'Парады, дворец и твой родной город', hidden: s => !s.flags.s_first, fx: { set: { post: 'guard' } } },
+    { text: 'Церковная стража', place: 'holy', hidden: s => !s.flags.s_first, if: s => s.stats.susp <= 3, hint: 'Только при Подозрении 3 и ниже', fx: { set: { post: 'church' } } },
   ],
   next: 'S_END2',
 });
@@ -399,7 +399,7 @@ Game.custom.acadSummary = function (def) {
     <p class="note" style="margin:0">${esc(s.hero)}, 18 лет · ${sRank(s).toLowerCase()}</p>
     <div class="people">${people}</div>
     <div>
-      <div class="statrow"><span>Честь</span><span>${s.vars.honor || 0}</span></div>
+      <div class="statrow"><span>Звание</span><span>${sRank(s)}</span></div>
       <div class="statrow"><span>Строй</span><span>${s.vars.line || 0}</span></div>
       <div class="statrow"><span>Назначение</span><span>${POST[s.vars.post]}</span></div>
       ${maims.length ? `<div class="statrow"><span>Увечья</span><span>${maims.join(', ')}</span></div>` : ''}

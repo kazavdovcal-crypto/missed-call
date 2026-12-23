@@ -604,7 +604,7 @@ scene('V1', {
     const halfExp = Math.floor(s.stats.exp / 2);
     const snap = s.vars.act1Snap ? JSON.parse(JSON.stringify(s.vars.act1Snap)) : null;
     if (snap) {
-      s.stats = snap.stats; s.rel = snap.rel; s.flags = snap.flags; s.vars = Object.assign(snap.vars, { act1Snap: s.vars.act1Snap });
+      s.stats = snap.stats; s.rel = snap.rel; s.flags = snap.flags; s.vars = Object.assign(snap.vars, { act1Snap: s.vars.act1Snap, seen: s.vars.seen });
     }
     s.stats.mind += 2;
     s.stats.exp = halfExp;

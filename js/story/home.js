@@ -394,8 +394,8 @@ scene('D_FLEE', {
   title: hAge('17 лет'), bg: 'd_gate',
   text: ['Ты бежишь из дома. Куда?'],
   choices: [
-    { text: 'В Корр, в гильдию авантюристов', next: 'D_TO_ADV' },
-    { text: 'Найти людей с сухими цветами', hidden: s => !(s.flags.sairen_contacted && Game.pathStart.circle), next: s => { s.vars.path = 'circle'; s.vars.ageShift = 3; return Game.pathStart.circle; } },
+    { text: 'В Корр, в гильдию авантюристов', place: 'korr', next: 'D_TO_ADV' },
+    { text: 'Найти людей с сухими цветами', about: 'Тех, кто писал тебе по-русски и оставил на окне цветок с пепелища. Где они, ты не знаешь, но они найдут тебя сами', hidden: s => !(s.flags.sairen_contacted && Game.pathStart.circle), next: s => { s.vars.path = 'circle'; s.vars.ageShift = 3; return Game.pathStart.circle; } },
   ],
 });
 

@@ -503,10 +503,10 @@ scene('K3.5', {
   route: s => s.flags.vorona_leads_strike && !s.vars._keysDone ? null : 'K3.5c',
   text: ['Ворона ведёт свою четверть Круга на Белые Ключи. Без руны, только порох и пепельные знаки.'],
   choices: [
-    { text: 'Успеть в Белые Ключи', risk: 'red', check: { stat: 'sword', diff: 10 },
+    { text: 'Успеть в Белые Ключи', place: 'keys', risk: 'red', check: { stat: 'sword', diff: 10 },
       ok: { fx: { resp: 2, flags: ['vorona_dead'], set: { _keysDone: 1, keysWeak: 2 } }, text: ['Ты врываешься в городок, когда горят только первые дома. Ворона падает от твоей руки. Половину Белых Ключей ты спасаешь.'] },
       fail: { fx: { wound: 'heavy', set: { _keysDone: 1, keysWeak: 2 } }, text: ['Ты приходишь к пепелищу. Ворона ушла.'] } },
-    { text: 'Идти прямо в Святой Град', fx: { set: { _keysDone: 1, keysWeak: 2 } } },
+    { text: 'Идти прямо в Святой Град', place: 'holy', fx: { set: { _keysDone: 1, keysWeak: 2 } } },
   ],
   next: 'K3.5c',
 });
